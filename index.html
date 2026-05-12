@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pixel Pure HD - Pro AI Restoration</title>
+    <script src="https://upload-widget.cloudinary.com/global/all.js" type="text/javascript"></script>
+    <style>
+        :root {
+            --primary: #00d2ff;
+            --bg: #000000;
+            --card: #111111;
+            --text: #ffffff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .header { text-align: center; padding: 30px 20px; }
+        .header h1 { font-size: 2.2rem; margin: 0; background: linear-gradient(to right, #fff, #888); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        .main-container {
+            width: 90%;
+            max-width: 450px;
+            background: var(--card);
+            padding: 20px;
+            border-radius: 28px;
+            border: 1px solid #222;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        }
+
+        .comparison-slider {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1/1;
+            overflow: hidden;
+            border-radius: 18px;
+            margin-bottom: 20px;
+            cursor: ew-resize;
+            background: #1a1a1a;
+        }
+
+        .image-after {
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: cover;
+        }
+
+        .image-before {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 50%;
+            height: 100%;
+            overflow: hidden;
+            border-right: 3px solid var(--primary);
+            z-index: 2;
+        }
+
+        .image-before img {
+            width: 450px;
+            height: 450px;
+            object-fit: cover;
+            display: block;
+            max-width: none;
+        }
+
+        .handle {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 40px;
+            height: 40px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: black;
+            font-weight: bold;
+            box-shadow: 0 0 15px rgba(0,210,255,0.6);
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        #upload-btn {
+            background: var(--primary);
+            color: black;
+            border: none;
+            padding: 16px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            border-radius: 14px;
+            cursor: pointer;
+            width: 100%;
+            transition: 0.3s;
+        }
+
+        #upload-btn:active { transform: scale(0.98); }
+
+        #loader-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95);
+            z-index: 1000;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .spinner {
+            border: 4px solid #222;
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            width: 45px; height: 45px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        #download-btn {
+            display: none;
+            background: #ffffff;
+            color: #000000;
+            text-decoration: none;
+            padding: 14px;
+            border-radius: 12px;
+            margin-top: 15px;
+            font-weight: bold;
+            width: 100%;
+            box-sizing: border-box;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Pixel Pure HD</h1>
+    </div>
+
+    <div class="main-container">
+        <div class="comparison-slider" id="slider">
+            <img id="after-img" class="image-after" src="https://res.cloudinary.com/demo/image/upload/v1312461204/sample.jpg">
+            <div class="image-before" id="before-box">
+                <img id="before-img" src="https://res.cloudinary.com/demo/image/upload/v1312461204/sample.jpg">
+            </div>
+            <div class="handle" id="handle">↔</div>
+        </div>
+
+        <button id="upload-btn">Enhance Photo</button>
+        <a id="download-btn" href="#" download="pixel_pure_hd.jpg">Download HD Image</a>
+    </div>
+
+    <div id="loader-modal">
+        <div class="spinner"></div>
+        <h2 style="margin-top:20px; color: white;">AI is Reconstructing...</h2>
+        <p style="color:#666;">Optimizing pixels for HD quality</p>
+    </div>
+
+    <script>
+        const slider = document.getElementById('slider');
+        const beforeBox = document.getElementById('before-box');
+        const handle = document.getElementById('handle');
+
+        function moveSlider(e) {
+            let rect = slider.getBoundingClientRect();
+            let x = (e.pageX || (e.touches ? e.touches[0].pageX : 0)) - rect.left;
+            let w = slider.offsetWidth;
+            let percent = (x / w) * 100;
+            if (percent >= 0 && percent <= 100) {
+                beforeBox.style.width = percent + '%';
+                handle.style.left = percent + '%';
+            }
+        }
+
+        slider.addEventListener('mousemove', moveSlider);
+        slider.addEventListener('touchmove', moveSlider);
+
+        const myWidget = cloudinary.createUploadWidget({
+            cloudName: "dnzcfwjqt", 
+            uploadPreset: "unsigned_preset",
+            sources: ['local'],
+            multiple: false
+        }, (error, result) => {
+            if (!error && result && result.event === "success") {
+                document.getElementById('loader-modal').style.display = 'flex';
+                
+                const rawUrl = result.info.secure_url;
+                
+                // FIXED AI LOGIC: Sharpens, Upscales and Cleans
+                const hdUrl = rawUrl.replace("/upload/", "/upload/c_limit,w_1200/f_auto,q_auto:best,e_sharpen:100,e_improve,e_contrast:10/");
+
+                const img = new Image();
+                img.src = hdUrl;
+                img.onload = () => {
+                    document.getElementById('before-img').src = rawUrl;
+                    document.getElementById('after-img').src = hdUrl;
+                    
+                    document.getElementById('download-btn').href = hdUrl;
+                    document.getElementById('download-btn').style.display = 'block';
+                    
+                    document.getElementById('loader-modal').style.display = 'none';
+                    
+                    // Reset to center
+                    beforeBox.style.width = '50%'; 
+                    handle.style.left = '50%';
+                };
+            }
+        });
+
+        document.getElementById("upload-btn").addEventListener("click", () => myWidget.open());
+    </script>
+</body>
+</html>
+
